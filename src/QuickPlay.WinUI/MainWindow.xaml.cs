@@ -15,7 +15,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
-using Windows.Storage.Pickers;
+
 using Windows.System;
 using WinRT.Interop;
 
@@ -119,6 +119,20 @@ public sealed partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ApplyRibbonMode();
+        if (_settings.RibbonLayout is { Length: > 0 } ribbonLayout)
+        {
+            try { Ribbon.LoadStateFromJson(ribbonLayout); }
+            catch (Exception ex) { Debug.WriteLine(ex); }
+        }
+        if (_settings.QuickAccessToolbarVisible is bool quickAccessVisible)
+            Ribbon.IsQuickAccessVisible = quickAccessVisible;
+        _defaultLayout = _layoutSerializer.SaveToString(Dock);
+        if (_settings.DockLayout is { Length: > 0 } savedLayout)
+        {
+            try { _layoutSerializer.LoadFromString(Dock, savedLayout); }
+            catch (Exception) { _layoutSerializer.LoadFromString(Dock, _defaultLayout); }
+        }
         UpdateMenuShortcutLabels();
         UpdateContinuePlaybackUi();
         ApplyPlaylistLayout(reorderQueue: false);
@@ -215,7 +229,7 @@ public sealed partial class MainWindow : Window
             if (result == ContentDialogResult.Primary && logPath is not null)
             {
                 try { Process.Start(new ProcessStartInfo(logPath) { UseShellExecute = true }); }
-                catch (Exception exception) { StatusText.Text = $"Could not open the restore log: {exception.Message}"; }
+                catch (Exception exception) { ShowNotice($"Could not open the restore log: {exception.Message}"); }
             }
         }
         finally
@@ -238,13 +252,12 @@ public sealed partial class MainWindow : Window
         _settings.PlaylistLayout.ResetColumns();
         _settings.PlaylistLayout.ColumnWidths = PlaylistLayoutSettings.CreateDefaultWidths();
         ApplyPlaylistLayout(reorderQueue: false);
-        CurrentFolderText.Text = "—";
+        CurrentFolderText.Label = "Folder —";
         ToolTipService.SetToolTip(CurrentFolderText, null);
         _waveform = null;
         DrawWaveform();
         ResetNowPlaying();
         UpdateTimeDisplay();
-        StatusText.Text = "Ready. Drop a music folder anywhere in this window.";
         SavePlaylistSession();
     }
 
@@ -257,11 +270,12 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var picker = new FolderPicker();
-            picker.FileTypeFilter.Add("*");
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-            var folder = await picker.PickSingleFolderAsync();
-            if (folder is not null) await OpenFolderAsync(folder.Path);
+            var path = await MusicFolderPicker.PickAsync(WindowNative.GetWindowHandle(this), _currentFolderPath);
+            if (path is not null) await OpenFolderAsync(path);
+        }
+        catch (Exception ex)
+        {
+            ShowNotice($"Could not select a folder: {ex.Message}");
         }
         finally
         {
@@ -286,14 +300,14 @@ public sealed partial class MainWindow : Window
             var folder = items.OfType<StorageFolder>().FirstOrDefault();
             if (folder is null)
             {
-                StatusText.Text = "Drop a folder, not individual files.";
+                ShowNotice("Drop a folder, not individual files.");
                 return;
             }
             await OpenFolderAsync(folder.Path);
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
@@ -332,6 +346,12 @@ public sealed partial class MainWindow : Window
         {
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
             await MonitorPlaylistSaveAsync(QueuePlaylistSave());
+            try { SaveWorkspace(); }
+            catch (Exception ex)
+            {
+                ShowNotice($"Could not save the workspace: {ex.Message}");
+                return;
+            }
             _exitConfirmed = true;
             Close();
         }
@@ -386,13 +406,12 @@ public sealed partial class MainWindow : Window
         _playlistReadyForNavigation = true;
         _naturalEndHandled = true;
         _pausedByUser = false;
-        CurrentFolderText.Text = "—";
+        CurrentFolderText.Label = "Folder —";
         ToolTipService.SetToolTip(CurrentFolderText, null);
         _waveform = null;
         DrawWaveform();
         ResetNowPlaying();
         UpdateTimeDisplay();
-        StatusText.Text = "Playlist cleared. No folder is open.";
         SavePlaylistSession();
     }
 
@@ -401,51 +420,66 @@ public sealed partial class MainWindow : Window
         var track = _playback.CurrentTrack ?? _queue.Current;
         if (track is null)
         {
-            StatusText.Text = "No current file to show in File Explorer.";
+            ShowNotice("No current file to show in File Explorer.");
             return;
         }
         try { _explorerFileSelector.Select(track.FilePath); }
-        catch (Exception exception) { StatusText.Text = $"Could not open File Explorer: {exception.Message}"; }
+        catch (Exception exception) { ShowNotice($"Could not open File Explorer: {exception.Message}"); }
         FocusPlaybackSurface();
     }
 
-    private void OnApplicationCommandMenuItemClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is MenuFlyoutItem { Tag: string commandName } &&
-            Enum.TryParse<ApplicationCommand>(commandName, out var command))
-            ExecuteCommand(command);
-    }
+    private readonly Digi21.WinUI.Docking.Serialization.DockSiteLayoutSerializer _layoutSerializer = new();
+    private string _defaultLayout = "";
 
-    private void OnTopLevelMenuAccessKeyInvoked(
-        UIElement sender,
-        AccessKeyInvokedEventArgs args)
+    private void OnRibbonCommand(object sender, RibbonSpace.Controls.RibbonItemInvokedEventArgs args)
     {
-        if (sender is not MenuBarItem menuItem) return;
-        new MenuBarItemAutomationPeer(menuItem).Invoke();
-        args.Handled = true;
-    }
-
-    private bool TryOpenTopLevelMenu(ShortcutGesture gesture)
-    {
-        if (gesture.Modifiers != ShortcutModifiers.Alt) return false;
-        var menuItem = (VirtualKey)gesture.Key switch
+        if (_dialogOpen) return;
+        FocusPlaybackSurface();
+        if (Enum.TryParse<ApplicationCommand>(args.ItemId, out var command))
         {
-            VirtualKey.F => FileMenuItem,
-            VirtualKey.P => PlayMenuItem,
-            VirtualKey.A => ActionsMenuItem,
-            VirtualKey.V => ViewMenuItem,
-            VirtualKey.S => SettingsMenuItem,
-            VirtualKey.B => AboutMenuItem,
-            _ => null
-        };
-        if (menuItem is null) return false;
-        new MenuBarItemAutomationPeer(menuItem).Invoke();
-        return true;
+            ExecuteCommand(command);
+            return;
+        }
+        switch (args.ItemId)
+        {
+            case "ChooseFolder": OnChooseFolder(sender, new RoutedEventArgs()); break;
+            case "Exit": OnExit(sender, new RoutedEventArgs()); break;
+            case "ContinuePlayMenuClick": OnContinuePlayMenuClick(sender, new RoutedEventArgs()); break;
+            case "DjModeMenuClick": OnDjModeMenuClick(sender, new RoutedEventArgs()); break;
+            case "ClearPlaylist": OnClearPlaylist(sender, new RoutedEventArgs()); break;
+            case "OpenCurrentFileInExplorer": OnOpenCurrentFileInExplorer(sender, new RoutedEventArgs()); break;
+            case "HidePlayedMenuClick": OnHidePlayedMenuClick(sender, new RoutedEventArgs()); break;
+            case "ShowFilterButtonMenuClick": OnShowFilterButtonMenuClick(sender, new RoutedEventArgs()); break;
+            case "ShowFiltersMenuClick": OnShowFiltersMenuClick(sender, new RoutedEventArgs()); break;
+            case "ClearPlaylistFiltersClick": OnClearPlaylistFiltersClick(sender, new RoutedEventArgs()); break;
+            case "GeneralSettings": OnGeneralSettings(sender, new RoutedEventArgs()); break;
+            case "ShortcutSettings": OnShortcutSettings(sender, new RoutedEventArgs()); break;
+            case "PlaylistColumnsSettings": OnPlaylistColumnsSettings(sender, new RoutedEventArgs()); break;
+            case "CheckForUpdates": OnCheckForUpdates(sender, new RoutedEventArgs()); break;
+            case "About": OnAbout(sender, new RoutedEventArgs()); break;
+            case "Playlist": TogglePanel(ListPanel, Digi21.WinUI.Docking.DockSide.Bottom); break;
+            case "Waveform": TogglePanel(WavePanel, Digi21.WinUI.Docking.DockSide.Top); break;
+            case "Reset": _layoutSerializer.LoadFromString(Dock, _defaultLayout); break;
+            case "ShowQuickAccessToolbar": Ribbon.IsQuickAccessVisible = true; break;
+            case "Compact":
+                _settings.CompactRibbon = !_settings.CompactRibbon;
+                ApplyRibbonMode();
+                break;
+        }
+    }
+
+    private void ApplyRibbonMode() => Ribbon.DisplayMode = _settings.CompactRibbon
+        ? RibbonSpace.RibbonDisplayMode.Simplified : RibbonSpace.RibbonDisplayMode.Classic;
+
+    private void TogglePanel(Digi21.WinUI.Docking.ToolWindow panel, Digi21.WinUI.Docking.DockSide side)
+    {
+        if (panel.IsOpen) Dock.CloseWindow(panel);
+        else Dock.DockToolWindow(panel, side);
     }
 
     private void UpdateMenuShortcutLabels()
     {
-        var menuItems = new (MenuFlyoutItem Item, ApplicationCommand Command)[]
+        var menuItems = new (RibbonSpace.Controls.RibbonButton Item, ApplicationCommand Command)[]
         {
             (PlayPauseMenuItem, ApplicationCommand.PlayPause),
             (PreviousTrackMenuItem, ApplicationCommand.PreviousTrack),
@@ -462,9 +496,7 @@ public sealed partial class MainWindow : Window
         foreach (var (item, command) in menuItems)
         {
             var gesture = _settings.Shortcuts.GetValueOrDefault(command);
-            item.KeyboardAcceleratorTextOverride = gesture is { IsAssigned: true }
-                ? gesture.DisplayText
-                : string.Empty;
+            ToolTipService.SetToolTip(item, gesture is { IsAssigned: true } ? gesture.DisplayText : item.Label);
         }
     }
 
@@ -472,9 +504,13 @@ public sealed partial class MainWindow : Window
     {
         if (_dialogOpen || KeyboardGestureFactory.IsModifier(e.Key)) return;
         var gesture = KeyboardGestureFactory.Create(e.Key);
-        if (TryOpenTopLevelMenu(gesture))
+        if (IsMenuFocus() || VisualTreeHelper.GetOpenPopupsForXamlRoot(RootGrid.XamlRoot).Any(popup => popup.Child is MenuFlyoutPresenter))
         {
-            e.Handled = true;
+            if (e.Key == VirtualKey.Escape && !Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(RootGrid.XamlRoot).Any())
+            {
+                FocusPlaybackSurface();
+                e.Handled = true;
+            }
             return;
         }
         if (gesture == new ShortcutGesture((int)VirtualKey.O, ShortcutModifiers.Control))
@@ -483,7 +519,7 @@ public sealed partial class MainWindow : Window
             _ = ChooseFolderAsync();
             return;
         }
-        if (IsEditableFocus() || IsMenuFocus()) return;
+        if (e.Handled || IsEditableFocus()) return;
         var command = _shortcutManager.Resolve(gesture);
         if (command is null) return;
         e.Handled = true;
@@ -496,7 +532,6 @@ public sealed partial class MainWindow : Window
             ReferenceEquals(item.Track, _queue.Current)) return;
         if (!_playlistReadyForNavigation)
         {
-            StatusText.Text = "Please wait until playlist metadata has finished loading.";
             return;
         }
         try
@@ -510,7 +545,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
@@ -526,12 +561,10 @@ public sealed partial class MainWindow : Window
             {
                 _queue.MarkUnplayed(item.Track);
                 if (ReferenceEquals(item.Track, _queue.Current)) ResetPlaybackClock();
-                StatusText.Text = $"Marked {item.Track.DisplayName} as unplayed.";
             }
             else
             {
                 _queue.MarkCompleted(item.Track);
-                StatusText.Text = $"Marked {item.Track.DisplayName} as played.";
             }
             UpdatePlaybackStyles();
             SavePlaylistSession();
@@ -543,7 +576,6 @@ public sealed partial class MainWindow : Window
             ResetPlaybackClock();
             UpdatePlaybackStyles();
             SavePlaylistSession();
-            StatusText.Text = "All tracks marked as unplayed.";
         };
         var menu = new MenuFlyout();
         menu.Items.Add(selected);
@@ -587,7 +619,6 @@ public sealed partial class MainWindow : Window
             UpdateMenuShortcutLabels();
             UpdateContinuePlaybackUi();
             ApplyPlaylistLayout(reorderQueue: true);
-            StatusText.Text = "Settings saved.";
             RootGrid.Focus(FocusState.Programmatic);
         }
         finally
@@ -622,13 +653,13 @@ public sealed partial class MainWindow : Window
 
     private void OnContinuePlayMenuClick(object sender, RoutedEventArgs e)
     {
-        _settings.ContinuePlay = ContinuePlayMenuItem.IsChecked;
+        _settings.ContinuePlay = !_settings.ContinuePlay;
         SaveContinuePlaybackMode();
     }
 
     private void OnDjModeMenuClick(object sender, RoutedEventArgs e)
     {
-        _settings.DjMode = DjModeMenuItem.IsChecked;
+        _settings.DjMode = !_settings.DjMode;
         SaveContinuePlaybackMode();
     }
 
@@ -659,13 +690,12 @@ public sealed partial class MainWindow : Window
     {
         _settingsStore.Save(_settings);
         UpdateContinuePlaybackUi();
-        StatusText.Text = $"Continue playback set to {ContinuePlaybackModeLabel().ToLowerInvariant()}.";
     }
 
     private void UpdateContinuePlaybackUi()
     {
-        ContinuePlayMenuItem.IsChecked = _settings.ContinuePlay;
-        DjModeMenuItem.IsChecked = _settings.DjMode;
+        ContinuePlayMenuItem.Label = (_settings.ContinuePlay ? "✓ " : "") + ContinuePlayMenuItem.Label?.TrimStart('✓', ' ');
+        DjModeMenuItem.Label = (_settings.DjMode ? "✓ " : "") + DjModeMenuItem.Label?.TrimStart('✓', ' ');
         DjModeMenuItem.IsEnabled = _settings.ContinuePlay;
 
         ContinueFullTracksTitleBarItem.IsChecked = _settings.ContinuePlay && !_settings.DjMode;
@@ -729,7 +759,6 @@ public sealed partial class MainWindow : Window
         _naturalEndHandled = false;
         _pausedByUser = false;
         _lastObservedPlaybackPosition = startPosition.Value;
-        StatusText.Text = $"Playing {track.DisplayName} from {FormatPosition(startPosition.Value)}";
         ResetPlaybackClock();
         UpdateTimeDisplay();
 
@@ -781,7 +810,7 @@ public sealed partial class MainWindow : Window
         catch (OperationCanceledException) { }
         catch (Exception exception)
         {
-            StatusText.Text = $"Playback started; waveform unavailable: {exception.Message}";
+            Debug.WriteLine(exception);
         }
         finally
         {
@@ -804,7 +833,6 @@ public sealed partial class MainWindow : Window
             _lastObservedPlaybackPosition = position.Value;
             _pausedByUser = false;
             StartPlaybackClock();
-            StatusText.Text = $"Playing from {FormatPosition(position.Value)}";
             UpdateTimeDisplay();
         }
         e.Handled = true;
@@ -869,7 +897,7 @@ public sealed partial class MainWindow : Window
             _metadataCancellation?.Dispose();
             _metadataCancellation = new CancellationTokenSource();
             _currentFolderPath = System.IO.Path.GetFullPath(System.IO.Path.TrimEndingDirectorySeparator(folderPath));
-            CurrentFolderText.Text = System.IO.Path.GetFileName(_currentFolderPath);
+            CurrentFolderText.Label = "Folder: " + System.IO.Path.GetFileName(_currentFolderPath);
             ToolTipService.SetToolTip(CurrentFolderText, _currentFolderPath);
             _waveform = null;
             DrawWaveform();
@@ -911,7 +939,7 @@ public sealed partial class MainWindow : Window
             {
                 _playlistReadyForNavigation = true;
                 ResetNowPlaying();
-                StatusText.Text = "No supported audio files were found in that folder.";
+                ShowNotice("No supported audio files were found in that folder.");
                 return 0;
             }
             if (FolderLoadingPolicy.ShouldShowProgress(tracks.Count))
@@ -924,7 +952,6 @@ public sealed partial class MainWindow : Window
                 _dialogOpen = true;
                 await Task.Yield();
             }
-            StatusText.Text = $"{tracks.Count} tracks found. Loading metadata…";
             if (!autoPlay)
             {
                 ResetNowPlaying();
@@ -945,7 +972,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
             return 0;
         }
         finally
@@ -968,14 +995,12 @@ public sealed partial class MainWindow : Window
         {
             var installedVersion = ReleaseVersion.Parse(
                 typeof(MainWindow).Assembly.GetName().Version?.ToString(4) ?? "0.0.0.0");
-            StatusText.Text = "Checking for updates...";
             var update = await _updateService.CheckAsync(installedVersion);
             if (!update.IsUpdateAvailable)
             {
                 await ShowUpdateMessageAsync(
                     "QuickPlay is up to date",
                     $"Installed version: {installedVersion}\nLatest version: {update.AvailableVersion}");
-                StatusText.Text = "QuickPlay is up to date.";
                 return;
             }
             if (update.MsiAsset is null)
@@ -983,7 +1008,6 @@ public sealed partial class MainWindow : Window
                 await ShowUpdateMessageAsync(
                     "Update unavailable",
                     $"Version {update.AvailableVersion} is available, but its x64 MSI installer could not be found.");
-                StatusText.Text = "The latest release does not contain an x64 MSI installer.";
                 return;
             }
 
@@ -1006,37 +1030,23 @@ public sealed partial class MainWindow : Window
             finally { _dialogOpen = false; }
             if (confirmationResult != ContentDialogResult.Primary)
             {
-                StatusText.Text = "Update cancelled.";
                 return;
             }
 
             var msiPath = await DownloadUpdateWithProgressAsync(update.MsiAsset);
+            // Persist state before launching the installer so shutdown can be immediate.
+            UpdateCurrentCompletionStatus();
+            SaveWorkspace();
+            await QueuePlaylistSave();
             var installerProcess = MsiInstallerLauncher.Start(msiPath);
             installerProcess.Dispose();
 
-            var handoff = new ContentDialog
-            {
-                XamlRoot = RootGrid.XamlRoot,
-                Title = "QuickPlay installer started",
-                CloseButtonText = "OK",
-                DefaultButton = ContentDialogButton.Close,
-                Content = new TextBlock
-                {
-                    Text = "The QuickPlay installer has been started.\n\nIt may be open behind this window. Click OK to close QuickPlay, then complete the installation in the installer window.\n\nWhen installation is finished, start QuickPlay again from the Start menu.",
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 520
-                }
-            };
-            _dialogOpen = true;
-            try { await handoff.ShowAsync(); }
-            finally { _dialogOpen = false; }
             closingForUpdate = true;
             _exitConfirmed = true;
             Close();
         }
         catch (Exception exception)
         {
-            StatusText.Text = "Update check failed.";
             await ShowUpdateMessageAsync(
                 "Could not check for updates",
                 $"QuickPlay could not complete the update check.\n\n{exception.Message}");
@@ -1069,7 +1079,6 @@ public sealed partial class MainWindow : Window
         await Task.Yield();
         try
         {
-            StatusText.Text = $"Downloading {asset.Name}...";
             return await _updateService.DownloadMsiAsync(asset);
         }
         finally
@@ -1124,7 +1133,6 @@ public sealed partial class MainWindow : Window
             }
             SortPlaylistAndRefresh();
             _playlistReadyForNavigation = true;
-            StatusText.Text = $"{items.Count} tracks ready.";
             if (autoPlay)
             {
                 if (autoPlayStartPosition is TimeSpan startPosition)
@@ -1181,17 +1189,16 @@ public sealed partial class MainWindow : Window
         var track = _playback.CurrentTrack;
         if (track is null)
         {
-            StatusText.Text = "No active track to copy.";
+            ShowNotice("No active track to copy.");
             return;
         }
         try
         {
             await _clipboardService.CopyFileAsync(track.FilePath);
-            StatusText.Text = $"Copied {System.IO.Path.GetFileName(track.FilePath)} to the clipboard.";
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not copy track: {exception.Message}";
+            ShowNotice($"Could not copy track: {exception.Message}");
         }
     }
 
@@ -1200,7 +1207,7 @@ public sealed partial class MainWindow : Window
         var track = _playback.CurrentTrack;
         if (track is null)
         {
-            StatusText.Text = "No active track to delete.";
+            ShowNotice("No active track to delete.");
             return;
         }
 
@@ -1218,14 +1225,13 @@ public sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             RestoreTrackAfterCancelledDelete(track, position, wasPlaying);
-            StatusText.Text = $"Could not delete track: {exception.Message}";
+            ShowNotice($"Could not delete track: {exception.Message}");
             return;
         }
 
         if (!deleted)
         {
             RestoreTrackAfterCancelledDelete(track, position, wasPlaying);
-            StatusText.Text = "Delete cancelled.";
             return;
         }
 
@@ -1240,13 +1246,9 @@ public sealed partial class MainWindow : Window
             DrawWaveform();
             ResetNowPlaying();
             UpdateTimeDisplay();
-            StatusText.Text = _itemsByTrack.Count == 0
-                ? "Track moved to the Recycle Bin. The folder is now empty."
-                : "Track moved to the Recycle Bin. No tracks remain in Up Next.";
             return;
         }
 
-        StatusText.Text = "Track moved to the Recycle Bin.";
         ExecutePlayback(_playback.PlayCurrent);
         _metadataCancellation?.Dispose();
         _metadataCancellation = new CancellationTokenSource();
@@ -1270,7 +1272,6 @@ public sealed partial class MainWindow : Window
             {
                 if (!_playlistReadyForNavigation)
                 {
-                    StatusText.Text = "Please wait until playlist metadata has finished loading.";
                     return;
                 }
                 ExecutePlayback(_playback.PlayCurrent);
@@ -1282,16 +1283,15 @@ public sealed partial class MainWindow : Window
             var isPlaying = _playback.TogglePause();
             if (isPlaying is null)
             {
-                StatusText.Text = "Open a folder first.";
+                ShowNotice("Open a folder first.");
                 return;
             }
             if (isPlaying.Value) StartPlaybackClock();
             _pausedByUser = !isPlaying.Value;
-            StatusText.Text = isPlaying.Value ? "Playback resumed." : "Playback paused.";
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
@@ -1309,13 +1309,10 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            StatusText.Text = next
-                ? "Already at the last sibling folder."
-                : "Already at the first sibling folder.";
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
@@ -1338,7 +1335,6 @@ public sealed partial class MainWindow : Window
             var nextFolder = _folderNavigator.MoveNext(_currentFolderPath);
             if (nextFolder is null)
             {
-                StatusText.Text = "End of the last sibling folder.";
                 return;
             }
 
@@ -1346,14 +1342,13 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
     private bool EnsurePlaylistReady()
     {
         if (_playlistReadyForNavigation) return true;
-        StatusText.Text = "Please wait until playlist metadata has finished loading.";
         return false;
     }
 
@@ -1382,7 +1377,6 @@ public sealed partial class MainWindow : Window
 
         if (action == NaturalPlaybackEndAction.Stop)
         {
-            StatusText.Text = "Playback finished.";
             return;
         }
 
@@ -1406,7 +1400,6 @@ public sealed partial class MainWindow : Window
             var nextFolder = _folderNavigator.MoveNext(_currentFolderPath);
             if (nextFolder is null)
             {
-                StatusText.Text = "End of the last sibling folder.";
                 return;
             }
 
@@ -1417,7 +1410,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
@@ -1437,7 +1430,6 @@ public sealed partial class MainWindow : Window
                     await OpenFolderAsync(previousFolder);
                     return;
                 }
-                StatusText.Text = "Beginning of the first sibling folder.";
                 return;
             }
             RefreshVisibleQueue();
@@ -1446,14 +1438,14 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
     private void ExecutePlayback(Func<TimeSpan?> action)
     {
         try { PlayAndPresent(action()); }
-        catch (Exception exception) { StatusText.Text = exception.Message; }
+        catch (Exception exception) { ShowNotice(exception.Message); }
     }
 
     private void SeekAndPresent(TimeSpan offset)
@@ -1465,34 +1457,33 @@ public sealed partial class MainWindow : Window
             _lastObservedPlaybackPosition = position.Value;
             _pausedByUser = false;
             StartPlaybackClock();
-            StatusText.Text = $"Playing from {FormatPosition(position.Value)}";
             UpdateTimeDisplay();
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            ShowNotice(exception.Message);
         }
     }
 
     private void UpdateNowPlaying(TrackListItemViewModel? item)
     {
         if (item is null) return;
-        NowPlayingTitleText.Text = item.Title;
-        NowPlayingArtistText.Text = string.IsNullOrWhiteSpace(item.Artist) ? "Unknown artist" : item.Artist;
-        NowPlayingBpmText.Text = string.IsNullOrWhiteSpace(item.Bpm) ? "BPM —" : $"BPM {item.Bpm}";
-        NowPlayingKeyText.Text = string.IsNullOrWhiteSpace(item.InitialKey) ? "Key —" : $"Key {item.InitialKey}";
-        NowPlayingEnergyText.Text = string.IsNullOrWhiteSpace(item.Energy) ? "Energy —" : $"Energy {item.Energy}";
-        CurrentFileNameText.Text = item.FileName;
+        NowPlayingTitleText.Label = item.Title;
+        NowPlayingArtistText.Label = string.IsNullOrWhiteSpace(item.Artist) ? "Unknown artist" : item.Artist;
+        NowPlayingBpmText.Label = string.IsNullOrWhiteSpace(item.Bpm) ? "BPM —" : $"BPM {item.Bpm}";
+        NowPlayingKeyText.Label = string.IsNullOrWhiteSpace(item.InitialKey) ? "Key —" : $"Key {item.InitialKey}";
+        NowPlayingEnergyText.Label = string.IsNullOrWhiteSpace(item.Energy) ? "Energy —" : $"Energy {item.Energy}";
+        CurrentFileNameText.Label = item.FileName;
     }
 
     private void ResetNowPlaying()
     {
-        NowPlayingTitleText.Text = "Nothing playing";
-        NowPlayingArtistText.Text = "—";
-        NowPlayingBpmText.Text = "BPM —";
-        NowPlayingKeyText.Text = "Key —";
-        NowPlayingEnergyText.Text = "Energy —";
-        CurrentFileNameText.Text = "—";
+        NowPlayingTitleText.Label = "Nothing playing";
+        NowPlayingArtistText.Label = "Artist —";
+        NowPlayingBpmText.Label = "BPM —";
+        NowPlayingKeyText.Label = "Key —";
+        NowPlayingEnergyText.Label = "Energy —";
+        CurrentFileNameText.Label = "File —";
     }
 
     private void UpdateCurrentCompletionStatus()
@@ -1619,6 +1610,8 @@ public sealed partial class MainWindow : Window
             foreach (var track in _queue.VisibleTracks)
             {
                 if (_itemsByTrack.TryGetValue(track, out var item) &&
+                    (!_settings.PlaylistLayout.HidePlayed || !_queue.IsCompleted(track) ||
+                        ReferenceEquals(track, _queue.Current)) &&
                     PlaylistFilter.Matches(item.GetDisplayText, _playlistFilters)) Tracks.Add(item);
             }
             var currentItem = _queue.Current is not null ? FindItem(_queue.Current) : null;
@@ -1629,12 +1622,17 @@ public sealed partial class MainWindow : Window
         {
             _updatingSelection = false;
         }
-        UpdatePlaybackStyles();
+        UpdatePlaybackStyles(refreshVisibility: false);
         ApplyPlaylistWidthsToViewport();
     }
 
-    private void UpdatePlaybackStyles()
+    private void UpdatePlaybackStyles(bool refreshVisibility = true)
     {
+        if (refreshVisibility && _settings.PlaylistLayout.HidePlayed)
+        {
+            RefreshVisibleQueue();
+            return;
+        }
         foreach (var (track, item) in _itemsByTrack)
             item.SetPlaybackState(
                 _queue.IsCompleted(track),
@@ -1731,9 +1729,16 @@ public sealed partial class MainWindow : Window
         ApplyPlaylistWidthsToViewport();
     }
 
+    private void OnHidePlayedMenuClick(object sender, RoutedEventArgs e)
+    {
+        _settings.PlaylistLayout.HidePlayed = !_settings.PlaylistLayout.HidePlayed;
+        RefreshVisibleQueue();
+        SavePlaylistLayout();
+    }
+
     private void OnShowFilterButtonMenuClick(object sender, RoutedEventArgs e)
     {
-        _settings.PlaylistLayout.ShowFilterButton = ShowFilterButtonMenuItem.IsChecked;
+        _settings.PlaylistLayout.ShowFilterButton = !_settings.PlaylistLayout.ShowFilterButton;
         if (!_settings.PlaylistLayout.ShowFilterButton)
         {
             _playlistFilters.Clear();
@@ -1741,13 +1746,12 @@ public sealed partial class MainWindow : Window
         }
         BuildPlaylistHeaders();
         RefreshVisibleQueue();
-        SavePlaylistLayout(_settings.PlaylistLayout.ShowFilterButton
-            ? "Filter button shown." : "Filter button hidden and filters cleared.");
+        SavePlaylistLayout();
     }
 
     private void OnShowFiltersMenuClick(object sender, RoutedEventArgs e)
     {
-        SetPlaylistFiltersVisible(ShowFiltersMenuItem.IsChecked);
+        SetPlaylistFiltersVisible(!_settings.PlaylistLayout.ShowFilters);
     }
 
     private void OnPlaylistFiltersToggleClick(object sender, RoutedEventArgs e)
@@ -1759,7 +1763,7 @@ public sealed partial class MainWindow : Window
     {
         _settings.PlaylistLayout.ShowFilters = visible && _settings.PlaylistLayout.ShowFilterButton;
         BuildPlaylistHeaders();
-        SavePlaylistLayout(_settings.PlaylistLayout.ShowFilters ? "Filters shown." : "Filters hidden; active filters still apply.");
+        SavePlaylistLayout();
     }
 
     private void OnClearPlaylistFiltersClick(object sender, RoutedEventArgs e)
@@ -1768,19 +1772,20 @@ public sealed partial class MainWindow : Window
         BuildPlaylistHeaders();
         RefreshVisibleQueue();
         PlaylistFiltersToggle.Focus(FocusState.Programmatic);
-        SavePlaylistLayout("Filters cleared.");
+        SavePlaylistLayout();
     }
 
     private void UpdatePlaylistFilterControls()
     {
+        HidePlayedMenuItem.Label = (_settings.PlaylistLayout.HidePlayed ? "✓ " : "") + HidePlayedMenuItem.Label?.TrimStart('✓', ' ');
         var showButton = _settings.PlaylistLayout.ShowFilterButton;
-        ShowFilterButtonMenuItem.IsChecked = showButton;
+        ShowFilterButtonMenuItem.Label = (showButton ? "✓ " : "") + ShowFilterButtonMenuItem.Label?.TrimStart('✓', ' ');
         ShowFiltersMenuItem.IsEnabled = showButton;
         PlaylistFiltersToggle.Visibility = showButton ? Visibility.Visible : Visibility.Collapsed;
         PlaylistFilterButtonColumn.Width = new GridLength(showButton ? 56 : 0);
         TrackList.Margin = new Thickness(0, 0, showButton ? 56 : 0, 0);
         PlaylistFiltersToggle.IsChecked = _settings.PlaylistLayout.ShowFilters;
-        ShowFiltersMenuItem.IsChecked = _settings.PlaylistLayout.ShowFilters;
+        ShowFiltersMenuItem.Label = (_settings.PlaylistLayout.ShowFilters ? "✓ " : "") + ShowFiltersMenuItem.Label?.TrimStart('✓', ' ');
         PlaylistFiltersLabel.Text = _playlistFilters.Count == 0 ? string.Empty : _playlistFilters.Count.ToString();
         PlaylistFiltersLabel.Visibility = _playlistFilters.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ClearPlaylistFiltersMenuItem.IsEnabled = showButton && _playlistFilters.Count > 0;
@@ -1801,7 +1806,7 @@ public sealed partial class MainWindow : Window
         if (_playlistFilters.GetValueOrDefault(column, string.Empty) == filter.Text) return;
         if (string.IsNullOrWhiteSpace(filter.Text)) _playlistFilters.Remove(column);
         else _playlistFilters[column] = filter.Text;
-        SavePlaylistLayout("Filters saved.");
+        SavePlaylistLayout();
         UpdatePlaylistFilterControls();
         RefreshVisibleQueue();
     }
@@ -1836,7 +1841,7 @@ public sealed partial class MainWindow : Window
 
         UpdatePlaylistHeaderLabels();
         SortPlaylistAndRefresh();
-        SavePlaylistLayout("Playlist sort saved.");
+        SavePlaylistLayout();
     }
 
     private void OnColumnResizeStarted(object sender, DragStartedEventArgs e)
@@ -1867,7 +1872,7 @@ public sealed partial class MainWindow : Window
     {
         if (_resizingColumn is null) return;
         _resizingColumn = null;
-        SavePlaylistLayout("Playlist column width saved.");
+        SavePlaylistLayout();
     }
 
     private void ApplyColumnWidth(PlaylistColumn column, double width)
@@ -1895,16 +1900,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void SavePlaylistLayout(string status)
+    private void SavePlaylistLayout()
     {
         try
         {
             _settingsStore.Save(_settings);
-            StatusText.Text = status;
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not save playlist layout: {exception.Message}";
+            ShowNotice($"Could not save playlist layout: {exception.Message}");
         }
     }
 
@@ -1979,7 +1983,7 @@ public sealed partial class MainWindow : Window
         var current = FocusManager.GetFocusedElement(RootGrid.XamlRoot) as DependencyObject;
         while (current is not null)
         {
-            if (current is MenuBar or MenuBarItem or MenuFlyoutItem) return true;
+            if (current == Ribbon || current is MenuFlyoutItem or MenuFlyoutPresenter) return true;
             current = VisualTreeHelper.GetParent(current);
         }
         return false;
@@ -1994,6 +1998,21 @@ public sealed partial class MainWindow : Window
         }
 
         RootGrid.Focus(FocusState.Programmatic);
+    }
+
+    private void SaveWorkspace()
+    {
+        _settings.RibbonLayout = Ribbon.SaveStateToJson();
+        _settings.QuickAccessToolbarVisible = Ribbon.IsQuickAccessVisible;
+        _settings.CompactRibbon = Ribbon.DisplayMode == RibbonSpace.RibbonDisplayMode.Simplified;
+        _settings.DockLayout = _layoutSerializer.SaveToString(Dock);
+        _settingsStore.Save(_settings);
+    }
+
+    private void ShowNotice(string message)
+    {
+        Notice.Message = message;
+        Notice.IsOpen = true;
     }
 
     private void OnClosed(object sender, WindowEventArgs args)
@@ -2052,7 +2071,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = $"Could not save playlist: {exception.GetBaseException().Message}";
+            ShowNotice($"Could not save playlist: {exception.GetBaseException().Message}");
         }
         finally
         {

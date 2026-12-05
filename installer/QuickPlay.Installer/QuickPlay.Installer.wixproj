@@ -9,7 +9,7 @@
          MSI validation also flags file key paths under any per-user directory. The package is intentionally
          per-user; installation and uninstall are exercised as part of release verification. -->
     <SuppressValidation>true</SuppressValidation>
-    <PublishDir>$(MSBuildThisFileDirectory)..\..\src\QuickPlay.WinUI\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64\publish</PublishDir>
+    <PublishDir>$(MSBuildProjectDirectory)\obj\x64\Release\app-publish</PublishDir>
     <DefineConstants>PublishDir=$(PublishDir);QuickPlayVersion=$(QuickPlayVersion)</DefineConstants>
   </PropertyGroup>
 
@@ -20,6 +20,6 @@
   <Target Name="PublishQuickPlay" BeforeTargets="CoreCompile" Condition="'$(SkipQuickPlayPublish)' != 'true'">
     <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\src\QuickPlay.WinUI\QuickPlay.WinUI.csproj"
              Targets="Publish"
-             Properties="Configuration=Release;Platform=x64;RuntimeIdentifier=win-x64;SelfContained=true" />
+             Properties="Configuration=Release;Platform=x64;RuntimeIdentifier=win-x64;SelfContained=true;PublishDir=$(PublishDir)" />
   </Target>
 </Project>

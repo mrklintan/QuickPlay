@@ -3,6 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:r="using:RibbonSpace.Controls"
+    xmlns:dock="using:Digi21.WinUI.Docking"
     xmlns:local="using:QuickPlay.WinUI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
@@ -83,126 +85,103 @@
             RowSpacing="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <MenuBar Margin="-10,0,0,0">
-            <MenuBarItem x:Name="FileMenuItem" AccessKey="F" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="File">
-                <MenuFlyoutItem Text="Open Folder..." KeyboardAcceleratorTextOverride="Ctrl+O" Click="OnChooseFolder" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem AccessKey="X" Text="Exit..." Click="OnExit" />
-            </MenuBarItem>
-            <MenuBarItem x:Name="PlayMenuItem" AccessKey="P" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="Play">
-                <MenuFlyoutItem x:Name="PlayPauseMenuItem" Text="Play / Pause" Tag="PlayPause" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="PreviousTrackMenuItem" Text="Previous Track" Tag="PreviousTrack" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="NextTrackMenuItem" Text="Next Track" Tag="NextTrack" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutSeparator />
-                <ToggleMenuFlyoutItem x:Name="ContinuePlayMenuItem" Text="Continue Play" Click="OnContinuePlayMenuClick" />
-                <ToggleMenuFlyoutItem x:Name="DjModeMenuItem" Text="DJ Mode" Click="OnDjModeMenuClick" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="SeekBackwardShortMenuItem" Text="Seek Backward Short" Tag="SeekBackwardShort" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="SeekForwardShortMenuItem" Text="Seek Forward Short" Tag="SeekForwardShort" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="SeekBackwardLongMenuItem" Text="Seek Backward Long" Tag="SeekBackwardLong" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="SeekForwardLongMenuItem" Text="Seek Forward Long" Tag="SeekForwardLong" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem AccessKey="C" Text="Clear Playlist..." Click="OnClearPlaylist" />
-            </MenuBarItem>
-            <MenuBarItem x:Name="ActionsMenuItem" AccessKey="A" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="Actions">
-                <MenuFlyoutItem x:Name="PreviousFolderMenuItem" Text="Previous Sibling Folder" Tag="PreviousFolder" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem x:Name="NextFolderMenuItem" Text="Next Sibling Folder" Tag="NextFolder" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem x:Name="CopyTrackMenuItem" Text="Copy Playing / Loaded Track" Tag="CopyCurrentTrack" Click="OnApplicationCommandMenuItemClick" />
-                <MenuFlyoutItem AccessKey="E" Text="Open Current File in File Explorer" Click="OnOpenCurrentFileInExplorer" />
-                <MenuFlyoutItem x:Name="DeleteTrackMenuItem" Text="Move Current Track to Recycle Bin" Tag="DeleteCurrentTrack" Click="OnApplicationCommandMenuItemClick" />
-            </MenuBarItem>
-            <MenuBarItem x:Name="ViewMenuItem" AccessKey="V" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="View">
-                <ToggleMenuFlyoutItem x:Name="ShowFilterButtonMenuItem" Text="Show filter button" Click="OnShowFilterButtonMenuClick" />
-                <ToggleMenuFlyoutItem x:Name="ShowFiltersMenuItem" Text="Show filters" Click="OnShowFiltersMenuClick" />
-                <MenuFlyoutItem x:Name="ClearPlaylistFiltersMenuItem" Text="Clear filters" Click="OnClearPlaylistFiltersClick" />
-            </MenuBarItem>
-            <MenuBarItem x:Name="SettingsMenuItem" AccessKey="S" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="Settings">
-                <MenuFlyoutItem AccessKey="S" Text="Settings..." Click="OnGeneralSettings" />
-                <MenuFlyoutItem AccessKey="K" Text="Keyboard..." Click="OnShortcutSettings" />
-                <MenuFlyoutItem AccessKey="L" Text="Playlist Columns..." Click="OnPlaylistColumnsSettings" />
-            </MenuBarItem>
-            <MenuBarItem x:Name="AboutMenuItem" AccessKey="B" AccessKeyInvoked="OnTopLevelMenuAccessKeyInvoked" ExitDisplayModeOnAccessKeyInvoked="False" Title="About">
-                <MenuFlyoutItem AccessKey="U" Text="Check for Updates" Click="OnCheckForUpdates" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem AccessKey="A" Text="About QuickPlay..." Click="OnAbout" />
-            </MenuBarItem>
-        </MenuBar>
+        <r:Ribbon x:Name="Ribbon" IsKeyTipsEnabled="True" IsApplicationButtonVisible="False" ItemInvoked="OnRibbonCommand">
+            <r:RibbonTab Id="File" Header="File" KeyTip="F">
+                <r:RibbonGroup Id="folders" Header="Folders">
+                    <r:RibbonButton Id="ChooseFolder" Icon="&#xE8B7;" Label="Open Folder..." />
+                    <r:RibbonButton Id="Exit" Icon="&#xE8BB;" Label="Exit..." />
+                </r:RibbonGroup>
+                <r:RibbonGroup Id="preferences" Header="Settings">
+                    <r:RibbonButton Id="GeneralSettings" KeyTip="S" Icon="&#xE713;" Label="Settings..." />
+                    <r:RibbonButton Id="ShortcutSettings" Icon="&#xE765;" Label="Keyboard..." />
+                    <r:RibbonButton Id="PlaylistColumnsSettings" Icon="&#xE80A;" Label="Playlist Columns..." />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+            <r:RibbonTab Id="Play" Header="Play" KeyTip="P">
+                <r:RibbonGroup Id="playback" Header="Play">
+                    <r:RibbonButton Id="PlayPause" Icon="&#xE768;" Label="Play / Pause" x:Name="PlayPauseMenuItem" />
+                    <r:RibbonButton Id="PreviousTrack" Icon="&#xE892;" Label="Previous Track" x:Name="PreviousTrackMenuItem" />
+                    <r:RibbonButton Id="NextTrack" Icon="&#xE893;" Label="Next Track" x:Name="NextTrackMenuItem" />
+                    <r:RibbonButton Id="ContinuePlayMenuClick" Icon="&#xE8EE;" Label="Continue Play" x:Name="ContinuePlayMenuItem" />
+                    <r:RibbonButton Id="DjModeMenuClick" Icon="&#xE8D6;" Label="DJ Mode" x:Name="DjModeMenuItem" />
+                    <r:RibbonButton Id="SeekBackwardShort" Icon="&#xE72B;" Label="Seek Backward Short" x:Name="SeekBackwardShortMenuItem" />
+                    <r:RibbonButton Id="SeekForwardShort" Icon="&#xE72A;" Label="Seek Forward Short" x:Name="SeekForwardShortMenuItem" />
+                    <r:RibbonButton Id="SeekBackwardLong" Icon="&#xE892;" Label="Seek Backward Long" x:Name="SeekBackwardLongMenuItem" />
+                    <r:RibbonButton Id="SeekForwardLong" Icon="&#xE893;" Label="Seek Forward Long" x:Name="SeekForwardLongMenuItem" />
+                    <r:RibbonButton Id="ClearPlaylist" Icon="&#xE74D;" Label="Clear Playlist..." />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+            <r:RibbonTab Id="Actions" Header="Actions" KeyTip="A">
+                <r:RibbonGroup Id="track-actions" Header="Actions">
+                    <r:RibbonButton Id="PreviousFolder" Icon="&#xE72B;" Label="Previous Sibling Folder" x:Name="PreviousFolderMenuItem" />
+                    <r:RibbonButton Id="NextFolder" Icon="&#xE72A;" Label="Next Sibling Folder" x:Name="NextFolderMenuItem" />
+                    <r:RibbonButton Id="CopyCurrentTrack" Icon="&#xE8C8;" Label="Copy Playing / Loaded Track" x:Name="CopyTrackMenuItem" />
+                    <r:RibbonButton Id="OpenCurrentFileInExplorer" Icon="&#xE838;" Label="Open Current File in File Explorer" />
+                    <r:RibbonButton Id="DeleteCurrentTrack" Icon="&#xE74D;" Label="Move Current Track to Recycle Bin" x:Name="DeleteTrackMenuItem" />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+            <r:RibbonTab Id="View" Header="View" KeyTip="V">
+                <r:RibbonGroup Id="filters" Header="View">
+                    <r:RibbonButton Id="HidePlayedMenuClick" Icon="&#xE890;" Label="Hide played" x:Name="HidePlayedMenuItem" />
+                    <r:RibbonButton Id="ShowFilterButtonMenuClick" Icon="&#xE71C;" Label="Show filter button" x:Name="ShowFilterButtonMenuItem" />
+                    <r:RibbonButton Id="ShowFiltersMenuClick" Icon="&#xE71C;" Label="Show filters" x:Name="ShowFiltersMenuItem" />
+                    <r:RibbonButton Id="ClearPlaylistFiltersClick" Icon="&#xE894;" Label="Clear filters" x:Name="ClearPlaylistFiltersMenuItem" />
+                </r:RibbonGroup>
+                <r:RibbonGroup Id="panels" Header="Panels">
+                    <r:RibbonButton Id="Playlist" Icon="&#xE8FD;" Label="Playlist" />
+                    <r:RibbonButton Id="Waveform" Icon="&#xE9E9;" Label="Waveform" />
+                    <r:RibbonButton Id="Reset" Icon="&#xE777;" Label="Reset Layout" />
+                    <r:RibbonButton Id="Compact" Icon="&#xE740;" Label="Switch ribbon mode" />
+                    <r:RibbonButton Id="ShowQuickAccessToolbar" Icon="&#xE700;" Label="Show Quick Access Toolbar" />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+            <r:RibbonTab Id="About" Header="About" KeyTip="B">
+                <r:RibbonGroup Id="help" Header="About">
+                    <r:RibbonButton Id="CheckForUpdates" Icon="&#xE72C;" Label="Check for Updates" />
+                    <r:RibbonButton Id="About" Icon="&#xE946;" Label="About QuickPlay..." />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+            <r:RibbonTab Id="Track" Header="Now Playing" KeyTip="N">
+                <r:RibbonGroup Id="current-track" Header="Track" RowCount="3">
+                    <r:RibbonLabel x:Name="NowPlayingTitleText" Label="Nothing playing" />
+                    <r:RibbonLabel x:Name="NowPlayingArtistText" Label="Artist —" />
+                    <r:RibbonLabel x:Name="CurrentFileNameText" Label="File —" />
+                </r:RibbonGroup>
+                <r:RibbonGroup Id="metadata" Header="Metadata" RowCount="3">
+                    <r:RibbonLabel x:Name="NowPlayingKeyText" Label="Key —" />
+                    <r:RibbonLabel x:Name="NowPlayingBpmText" Label="BPM —" />
+                    <r:RibbonLabel x:Name="NowPlayingEnergyText" Label="Energy —" />
+                    <r:RibbonLabel x:Name="CurrentFolderText" Label="Folder —" />
+                </r:RibbonGroup>
+            </r:RibbonTab>
+        </r:Ribbon>
 
-        <Border
-            Grid.Row="1"
-            Padding="18"
-            Background="#2B2B2B"
-            BorderBrush="#3D3D3D"
-            BorderThickness="1"
-            CornerRadius="10">
-            <Grid ColumnSpacing="20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="420" />
-                </Grid.ColumnDefinitions>
-
-                <Grid RowSpacing="5">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Name="NowPlayingTitleText" FontSize="24" FontWeight="SemiBold" Text="Nothing playing" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="CurrentFileNameText" Grid.Row="1" Foreground="#9E9E9E" Text="—" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Grid.Row="2" Margin="0,7,0,0" Orientation="Horizontal" Spacing="20">
-                        <TextBlock x:Name="NowPlayingKeyText" Text="Key —" />
-                        <TextBlock x:Name="NowPlayingBpmText" Text="BPM —" />
-                        <TextBlock x:Name="NowPlayingEnergyText" Text="Energy —" />
-                    </StackPanel>
-                </Grid>
-
-                <StackPanel Grid.Column="1" Spacing="8">
-                    <Border Padding="12,8" Background="#303030" BorderBrush="#484848" BorderThickness="1" CornerRadius="6">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="60" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Foreground="#9E9E9E" Text="Artist" />
-                            <TextBlock x:Name="NowPlayingArtistText" Grid.Column="1" Text="—" TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                    </Border>
-                    <Border Padding="12,8" Background="#303030" BorderBrush="#484848" BorderThickness="1" CornerRadius="6">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="60" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Foreground="#9E9E9E" Text="Folder" />
-                            <TextBlock x:Name="CurrentFolderText" Grid.Column="1" Text="—" TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <StackPanel Grid.Row="2" Spacing="5">
+        <dock:DockSite x:Name="Dock" Grid.Row="1">
+          <dock:SplitContainer Orientation="Vertical">
+           <dock:ToolWindowContainer dock:DockSite.RelativeSize="0.27">
+            <dock:ToolWindow x:Name="WavePanel" Title="Waveform" SerializationId="wave" CanFloat="False">
+        <Grid RowDefinitions="*,Auto" RowSpacing="5">
             <Border Background="#171717" BorderBrush="#454545" BorderThickness="1" CornerRadius="10">
                 <Canvas
                     x:Name="WaveformCanvas"
-                    Height="150"
+                    VerticalAlignment="Stretch"
                     PointerPressed="OnWaveformPressed"
                     SizeChanged="OnWaveformSizeChanged" />
             </Border>
-            <Grid>
+            <Grid Grid.Row="1">
                 <TextBlock x:Name="CurrentTimeText" FontWeight="SemiBold" Text="00:00" />
                 <TextBlock x:Name="DurationText" HorizontalAlignment="Right" Text="00:00" />
             </Grid>
-        </StackPanel>
+        </Grid>
 
-        <Grid Grid.Row="3" MinHeight="180">
+            </dock:ToolWindow>
+           </dock:ToolWindowContainer>
+           <dock:ToolWindowContainer dock:DockSite.RelativeSize="0.73">
+            <dock:ToolWindow x:Name="ListPanel" Title="Playlist" SerializationId="playlist" CanFloat="False">
+        <Grid MinHeight="180">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -273,9 +252,16 @@
                 </ListView.ItemTemplate>
             </ListView>
         </Grid>
+            </dock:ToolWindow>
+           </dock:ToolWindowContainer>
+          </dock:SplitContainer>
+        </dock:DockSite>
 
-        <TextBlock x:Name="StatusText" Grid.Row="4" Foreground="#B8B8B8" Text="Ready. Drop a music folder anywhere in this window." />
         </Grid>
+
+        <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True"
+                 Severity="Warning" VerticalAlignment="Top" HorizontalAlignment="Center"
+                 Margin="16" MaxWidth="600" />
 
         <Grid
             x:Name="FolderLoadingOverlay"

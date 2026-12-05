@@ -84,11 +84,16 @@ At runtime, QuickPlay checks that the 64-bit `bass.dll` can be loaded. If it is 
 
 ## Prebuilt Windows x64 release
 
-The GitHub Releases page provides a ready-to-run, self-contained Windows x64 ZIP. It includes the QuickPlay executable, the required .NET and Windows App SDK runtime files, `bass.dll`, and all applicable licence and third-party notices.
+The GitHub Releases page provides a ready-to-run, self-contained Windows x64 EXE and MSI. It includes the QuickPlay executable, the required .NET and Windows App SDK runtime files, `bass.dll`, and all applicable licence and third-party notices.
 
 Because the prebuilt package includes BASS under its free non-commercial terms, that package is provided for **non-commercial use only**. Commercial use requires an appropriate BASS licence from Un4seen Developments. This restriction applies to the BASS-powered binary package, not to QuickPlay's own source code.
 
-Extract the ZIP to a normal writable folder and run `QuickPlay.WinUI.exe`. Development releases may be signed with a self-signed certificate; Windows can still show a trust or SmartScreen warning because that certificate is not automatically trusted on other computers.
+Run the standalone EXE directly or use the MSI for per-user installation.
+
+To build the standalone executable:
+```powershell
+.\scripts\Build-Portable.ps1 # uses the fresh MSI publish output
+```
 
 ## Build and run
 
@@ -96,7 +101,7 @@ Requirements:
 
 - Windows 10 version 1809 or later; Windows 11 recommended.
 - Visual Studio with .NET desktop development and WinUI tooling.
-- .NET 8 SDK.
+- .NET 10 SDK.
 - The external BASS DLL installed as described above.
 
 Open `QuickPlay.sln`, select `QuickPlay.WinUI` as the startup project, choose the `x64` platform, and press F5.
@@ -110,7 +115,7 @@ dotnet publish .\src\QuickPlay.WinUI\QuickPlay.WinUI.csproj -c Release -r win-x6
 The executable and all required runtime files are written to:
 
 ```text
-src\QuickPlay.WinUI\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64\publish
+src\QuickPlay.WinUI\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish
 ```
 
 Close QuickPlay before publishing so Windows does not lock the executable. The project publish target automatically includes the generated WinUI `.xbf` and `.pri` resources required at startup.
@@ -121,9 +126,9 @@ To build the per-user x64 MSI (including a fresh complete publish):
 dotnet build .\installer\QuickPlay.Installer\QuickPlay.Installer.wixproj -c Release -p:Platform=x64
 ```
 
-The installer is written to `installer\QuickPlay.Installer\bin\x64\Release\en-US\QuickPlay-1.3.6.0-x64.msi`. Double-click it for the normal interactive setup: review and accept the MIT and third-party terms, install, then close the completion confirmation. It installs without elevation under `%LOCALAPPDATA%\Programs\QuickPlay`, creates a Start Menu shortcut named **QuickPlay**, and supports standard uninstall and future major upgrades.
+The installer is written to `installer\QuickPlay.Installer\bin\x64\Release\en-US\QuickPlay-<version>-x64.msi`. Double-click it for the normal interactive setup: review and accept the MIT and third-party terms, install, then close the completion confirmation. It installs without elevation under `%LOCALAPPDATA%\Programs\QuickPlay`, creates a Start Menu shortcut named **QuickPlay**, and supports standard uninstall and future major upgrades.
 
-Use **About → Check for Updates** to compare the installed version with the latest GitHub release. When a newer release is available, QuickPlay downloads its x64 MSI to a temporary folder and starts the normal interactive installer. QuickPlay closes only after you acknowledge the handoff message; complete the installer separately and then restart QuickPlay from the Start menu.
+Use **About → Check for Updates** to compare the installed version with the latest GitHub release. When a newer release is available, QuickPlay downloads its x64 MSI to a temporary folder and starts the normal interactive installer. QuickPlay saves its settings and playlist, then closes automatically after the installer starts successfully. If downloading, saving, or starting the installer fails, QuickPlay stays open and displays the error. Complete the installer separately and then restart QuickPlay from the Start menu.
 
 See [Code signing](docs/CODE_SIGNING.md) for the self-signed development workflow. A self-signed certificate is not automatically trusted on other computers.
 
@@ -155,6 +160,8 @@ The top-level menus support `Alt+F` for File, `Alt+P` for Play, `Alt+A` for Acti
 ## Playlist layout and playback queue
 
 Artist and Title are always the first two playlist columns. Use **Settings → Playlist Columns...** to add, remove, or reorder optional metadata columns, including Disc Number, Track Number, and File Type. File Type uses the TagLib audio format description (for example, `AIFF Audio` or `MPEG Version 1 Audio, Layer 3`) and supports sorting and column filtering. It is blank when the format cannot be read. Drag a column-header divider to resize it, and click a header to toggle ascending or descending sorting. Track Number sorting compares normalized Disc Number first and Track Number second. Values such as `01` and `02/12` are handled safely. Column visibility, order, widths, sort column, and sort direction are saved in the existing QuickPlay settings file.
+
+**View → Hide played** hides rows marked as played without removing tracks from the queue or stopping playback. The current track remains visible even after being marked as played; it is hidden when playback moves to another track. Uncheck it to show those rows again. It combines with column filters and is saved between launches. Tracks already removed by the separate Remove played tracks setting cannot be restored by this view option.
 
 Uncheck **View → Show filter button** to clear all filters, hide the filter fields and button, and give the playlist its full width. This choice is remembered between launches. While the button is hidden, **Show filters** and **Clear filters** are disabled. Showing the button again enables **Show filters**; **Clear filters** is enabled only when a filter is active. Use **View → Show filters** or the compact funnel icon at the right of the column headings to show or collapse the filter fields; QuickPlay remembers this choice. Collapsing keeps filters active, and the button shows the number of active column filters. **View → Clear filters** removes every filter, even while the fields are collapsed. Type in the filter box beneath any playlist column heading to show rows containing that text, ignoring letter case. For example, `dance` matches `dance`, `Dance`, and `eurodance`. Multiple column filters must all match. Clear a box (or press Escape in it) to remove that filter. Sorting remains available by clicking the column name. Filters only affect visible rows; playback navigation and the saved playlist retain the full queue. Filter button visibility, filter field visibility, and all column filter texts are saved in settings.json and restored at startup. Hiding a column clears its filter. Hiding the filter button also clears saved filters.
 

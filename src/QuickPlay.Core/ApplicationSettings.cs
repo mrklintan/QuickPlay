@@ -2,6 +2,10 @@ namespace QuickPlay.Core;
 
 public sealed class ApplicationSettings
 {
+    public string? DockLayout { get; set; }
+    public string? RibbonLayout { get; set; }
+    public bool? QuickAccessToolbarVisible { get; set; }
+    public bool CompactRibbon { get; set; }
     public static readonly TimeSpan DefaultAuditionStartPosition = TimeSpan.FromMinutes(1);
     public static readonly TimeSpan DefaultContinuePlayStartPosition = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan DefaultAdvanceBeforeTrackEnd = TimeSpan.FromSeconds(30);

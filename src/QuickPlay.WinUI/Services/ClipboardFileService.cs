@@ -10,7 +10,7 @@ public sealed class ClipboardFileService
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var file = await StorageFile.GetFileFromPathAsync(filePath);
         var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
-        package.SetStorageItems([file]);
+        package.SetStorageItems((Windows.Storage.IStorageItem[])[file]);
         Clipboard.SetContent(package);
         Clipboard.Flush();
     }

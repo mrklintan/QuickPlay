@@ -28,6 +28,7 @@ internal static class SettingsTests
                 }
                 """);
             var migrated = store.Load();
+            TestAssert.Equal(false, migrated.PlaylistLayout.HidePlayed);
             TestAssert.Equal(true, migrated.PlaylistLayout.ShowFilters);
             TestAssert.Equal(true, migrated.PlaylistLayout.ShowFilterButton);
             TestAssert.Equal(true, migrated.ContinuePlay);
@@ -52,6 +53,10 @@ internal static class SettingsTests
 
             var settings = new ApplicationSettings
             {
+                DockLayout = "<DockSiteLayout Version=\"3\" />",
+                CompactRibbon = true,
+                QuickAccessToolbarVisible = false,
+                RibbonLayout = """{"displayMode":"Simplified"}""",
                 AuditionStartPosition = TimeSpan.FromSeconds(42),
                 ContinuePlay = false,
                 DjMode = true,
@@ -62,6 +67,7 @@ internal static class SettingsTests
                 RemovePlayedTracks = true,
                 PlayedThresholdSeconds = 600
             };
+            settings.PlaylistLayout.HidePlayed = true;
             settings.PlaylistLayout.ShowFilters = false;
             settings.PlaylistLayout.ShowFilterButton = false;
             settings.Shortcuts[ApplicationCommand.PlayPause] = new ShortcutGesture(80);
@@ -78,6 +84,11 @@ internal static class SettingsTests
             settings.PlaylistLayout.SortDirection = PlaylistSortDirection.Descending;
             store.Save(settings);
             var loaded = store.Load();
+            TestAssert.Equal(settings.DockLayout, loaded.DockLayout);
+            TestAssert.Equal(settings.RibbonLayout, loaded.RibbonLayout);
+            TestAssert.Equal(true, loaded.CompactRibbon);
+            TestAssert.Equal<bool?>(false, loaded.QuickAccessToolbarVisible);
+            TestAssert.Equal(true, loaded.PlaylistLayout.HidePlayed);
             TestAssert.Equal(false, loaded.PlaylistLayout.ShowFilters);
             TestAssert.Equal(false, loaded.PlaylistLayout.ShowFilterButton);
             loaded.PlaylistLayout.ShowFilterButton = true;

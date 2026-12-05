@@ -10,6 +10,7 @@ public sealed class PlaylistLayoutSettings
 {
     private const double MaximumColumnWidth = 1200;
 
+    public bool HidePlayed { get; set; }
     public bool ShowFilterButton { get; set; } = true;
     public bool ShowFilters { get; set; } = true;
     public Dictionary<PlaylistColumn, string> Filters { get; set; } = [];
