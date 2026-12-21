@@ -8,3 +8,31 @@ src/Bass/
 *.pfx
 *.p12
 artifacts/
+/Release/
+
+# Lokala användarinställningar
+settings.json
+playlist.json
+*.json.before-wpf
+*.json.bak.before-wpf
+
+# Temporära filer och säkerhetskopior
+*.tmp
+*.bak
+*.log
+
+# Kraschdumpar
+*.dmp
+*.mdmp
+
+# Testresultat
+TestResults/
+*.trx
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Lokala miljövariabler
+.env
+.env.local

@@ -37,7 +37,8 @@ public sealed class TagLibTrackMetadataReader : ITrackMetadataReader
                 FileName: fallback.FileName,
                 FullPath: filePath)
             {
-                FileType = mediaFile.Properties.Description ?? string.Empty
+                FileType = mediaFile.Properties.Description ?? string.Empty,
+                TitleFromFileName = string.IsNullOrWhiteSpace(tag.Title)
             };
         }
         catch (Exception exception) when (exception is TagLib.CorruptFileException or

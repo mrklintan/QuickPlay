@@ -18,8 +18,10 @@
   </ItemGroup>
 
   <Target Name="PublishQuickPlay" BeforeTargets="CoreCompile" Condition="'$(SkipQuickPlayPublish)' != 'true'">
-    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\src\QuickPlay.WinUI\QuickPlay.WinUI.csproj"
-             Targets="Publish"
+    <RemoveDir Directories="$(MSBuildProjectDirectory)\obj\x64\Release\app-publish" />
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /platform:x64 /out:&quot;$(MSBuildProjectDirectory)\obj\x64\Release\Protocol.exe&quot; Protocol.cs" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\src\QuickPlay.Wpf\QuickPlay.Wpf.csproj"
+             Targets="Restore;Publish"
              Properties="Configuration=Release;Platform=x64;RuntimeIdentifier=win-x64;SelfContained=true;PublishDir=$(PublishDir)" />
   </Target>
 </Project>

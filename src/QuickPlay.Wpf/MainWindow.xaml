@@ -1,0 +1,174 @@
+<ui:FluentWindow x:Class="QuickPlay.Desktop.MainWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:f="urn:fluent-ribbon"
+    xmlns:ad="clr-namespace:AvalonDock;assembly=AvalonDock"
+    xmlns:l="clr-namespace:AvalonDock.Layout;assembly=AvalonDock"
+    xmlns:loc="clr-namespace:QuickPlay.Desktop"
+    xmlns:p="clr-namespace:QuickPlay.Desktop.Player"
+    Title="Quickplay" Width="1220" Height="760" MinWidth="780" MinHeight="540"
+    ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+    AllowDrop="True" Drop="DropSource" PreviewKeyDown="KeyPressed">
+    <Grid Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}">
+            <ui:TitleBar.Icon><ui:SymbolIcon Symbol="MusicNote224"/></ui:TitleBar.Icon>
+        </ui:TitleBar>
+        <f:Ribbon x:Name="RibbonBar" Grid.Row="1" AutomaticStateManagement="False" IsQuickAccessToolBarVisible="False"
+                  CanUseSimplified="True" CanMinimize="True">
+            <f:RibbonTabItem Header="{loc:Localize Playlist}" KeyTip="S"
+                             ReduceOrder="Transport,Transport,Transport,OpenTools,OpenTools,OpenTools,WindowTools,WindowTools,WindowTools">
+                <f:RibbonGroupBox x:Name="OpenTools" Header="{loc:Localize Open}">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="FolderOpen24"/></f:RibbonGroupBox.Icon>
+                    <f:Button Header="{loc:Localize Folder}" KeyTip="M" Click="ChooseFolder">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="FolderOpen24" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="FolderOpen24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                    <f:Button Header="{loc:Localize M3u}" KeyTip="L" Click="ChooseList">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="MusicNote224" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="MusicNote224" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox x:Name="WindowTools" Header="{loc:Localize Windows}">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="Window24"/></f:RibbonGroupBox.Icon>
+                    <f:Button x:Name="FloatSearch" Header="{loc:Localize FloatSearch}" SizeDefinition="Middle" Click="TogglePanel"/>
+                    <f:Button x:Name="FloatList" Header="{loc:Localize FloatList}" SizeDefinition="Middle" Click="TogglePanel"/>
+                    <f:Button x:Name="FloatPlayer" Header="{loc:Localize FloatPlayer}" SizeDefinition="Middle" Click="TogglePanel"/>
+                    <f:Button x:Name="RestorePanels" Header="{loc:Localize Reset}" Click="ResetPanels"
+                              ToolTip="{loc:Localize ResetHint}">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="ArrowReset24" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="ArrowReset24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox Header="{loc:Localize Preview}" x:Name="Transport" IsEnabled="False">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="Play24"/></f:RibbonGroupBox.Icon>
+                    <f:Button Header="{loc:Localize PreviousTrack}" Click="Previous">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="Previous24" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="Previous24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                    <f:Button Header="{loc:Localize PlayPause}" Click="Toggle">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="Play24" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="Play24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                    <f:Button Header="{loc:Localize NextTrack}" Click="Next">
+                        <f:Button.Icon><ui:SymbolIcon Symbol="Next24" FontSize="16"/></f:Button.Icon>
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="Next24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox Header="{loc:Localize View}">
+                    <f:Button x:Name="ToggleFilters" Header="{loc:Localize ShowFilters}" Click="ToggleColumnFilters" SizeDefinition="Middle"/>
+                    <f:Button x:Name="ClearFilters" Header="{loc:Localize ClearFilters}" Click="ClearColumnFilters" SizeDefinition="Middle"/>
+                    <f:Button Header="{loc:Localize Columns}" KeyTip="K" Click="ShowColumns">
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="Table24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                    <f:Button x:Name="SettingsButton" Header="{loc:Localize Settings}" Click="ShowSettings" KeyTip="I">
+                        <f:Button.LargeIcon><ui:SymbolIcon Symbol="Settings24" FontSize="28"/></f:Button.LargeIcon>
+                    </f:Button>
+                    <f:CheckBox x:Name="HidePlayed" Header="{loc:Localize HidePlayed}" Click="ChangeVisibility"/>
+                </f:RibbonGroupBox>
+            </f:RibbonTabItem>
+            <f:RibbonTabItem Header="{loc:Localize Playback}" KeyTip="U"
+                             ReduceOrder="FolderTools,FolderTools,FolderTools,TrackTools,TrackTools,TrackTools,SeekTools,SeekTools,SeekTools">
+                <f:RibbonGroupBox Header="{loc:Localize Playback}">
+                    <f:CheckBox x:Name="Continuous" Header="{loc:Localize Continue}" Click="PlaybackMode"/>
+                    <f:CheckBox x:Name="Dj" Header="{loc:Localize Dj}" Click="PlaybackMode"/>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox x:Name="SeekTools" Header="{loc:Localize Seek}">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="Play24"/></f:RibbonGroupBox.Icon>
+                    <f:Button Header="{loc:Localize SeekBackwardShort}" SizeDefinition="Middle" Tag="SeekBackwardShort" Click="RunCommand"/>
+                    <f:Button Header="{loc:Localize SeekForwardShort}" SizeDefinition="Middle" Tag="SeekForwardShort" Click="RunCommand"/>
+                    <f:Button Header="{loc:Localize SeekBackwardLong}" SizeDefinition="Middle" Tag="SeekBackwardLong" Click="RunCommand"/>
+                    <f:Button Header="{loc:Localize SeekForwardLong}" SizeDefinition="Middle" Tag="SeekForwardLong" Click="RunCommand"/>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox x:Name="FolderTools" Header="{loc:Localize Folders}">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="FolderOpen24"/></f:RibbonGroupBox.Icon>
+                    <f:Button Header="{loc:Localize PreviousFolder}" SizeDefinition="Middle" Tag="PreviousFolder" Click="RunCommand"/>
+                    <f:Button Header="{loc:Localize NextFolder}" SizeDefinition="Middle" Tag="NextFolder" Click="RunCommand"/>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox x:Name="TrackTools" Header="{loc:Localize Current}">
+                    <f:RibbonGroupBox.Icon><ui:SymbolIcon Symbol="MusicNote224"/></f:RibbonGroupBox.Icon>
+                    <f:Button Header="{loc:Localize CopyCurrentTrack}" SizeDefinition="Middle" Tag="CopyCurrentTrack" Click="RunCommand"/>
+                    <f:Button Header="{loc:Localize Explorer}" SizeDefinition="Middle" Click="Explore"/>
+                    <f:Button Header="{loc:Localize DeleteCurrentTrack}" SizeDefinition="Middle" Tag="DeleteCurrentTrack" Click="RunCommand"/>
+                </f:RibbonGroupBox>
+                <f:RibbonGroupBox Header="{loc:Localize Queue}">
+                    <f:Button Header="{loc:Localize Clear}" SizeDefinition="Middle" Click="ConfirmClear"/>
+                </f:RibbonGroupBox>
+            </f:RibbonTabItem>
+            <f:RibbonTabItem Header="{loc:Localize About}" KeyTip="A">
+                <f:RibbonGroupBox Header="Quickplay">
+                    <TextBlock Text="{x:Static loc:MainWindow.ProductVersion}" Margin="22,2,0,2" FontWeight="SemiBold"/>
+                    <f:Button x:Name="Updates" Header="{loc:Localize Updates}" Click="CheckUpdates" SizeDefinition="Middle"/>
+                    <f:Button Header="{loc:Localize Exit}" Click="ExitApplication" SizeDefinition="Middle"/>
+                </f:RibbonGroupBox>
+            </f:RibbonTabItem>
+        </f:Ribbon>
+        <ad:DockingManager Grid.Row="2" x:Name="Dock" Margin="8,6,8,0">
+            <ad:DockingManager.AnchorableHeaderTemplate>
+                <DataTemplate>
+                    <TextBlock x:Name="TabLabel" Text="{Binding Title}"/>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding ContentId}" Value="player">
+                            <Setter TargetName="TabLabel" Property="Text" Value="{loc:Localize Player}"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ad:DockingManager.AnchorableHeaderTemplate>
+            <ad:DockingManager.AnchorableContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{loc:Localize Float}" Command="{Binding FloatCommand}"/>
+                    <MenuItem Header="{loc:Localize Dock}" Click="DockFromMenu"/>
+                    <MenuItem Header="{loc:Localize Document}" Click="TabFromMenu"/>
+                    <MenuItem Header="{loc:Localize AutoHide}" Command="{Binding AutoHideCommand}"/>
+                </ContextMenu>
+            </ad:DockingManager.AnchorableContextMenu>
+            <l:LayoutRoot>
+                <l:LayoutPanel Orientation="Vertical">
+                    <l:LayoutAnchorablePane DockHeight="*" DockMinHeight="112" SelectedContentIndex="0">
+                        <l:LayoutAnchorable x:Name="PlayerPane" Title="{loc:Localize Player}" ContentId="player" CanClose="False" CanHide="False"
+                                            CanFloat="True" CanDockAsTabbedDocument="True">
+                            <DockPanel Margin="10,6">
+                                <ui:Button Click="Toggle" x:Name="PlayButton" IsEnabled="False" ToolTip="{loc:Localize Toggle}"
+                                           AutomationProperties.Name="{loc:Localize Toggle}" Width="44" Height="44" CornerRadius="22">
+                                    <ui:SymbolIcon x:Name="PlayIcon" Symbol="Play24"/>
+                                </ui:Button>
+                                <TextBlock x:Name="Elapsed" Text="00:00" VerticalAlignment="Center" Margin="10,0"/>
+                                <TextBlock x:Name="Length" Text="00:00" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0"/>
+                                <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6">
+                                    <p:WaveView x:Name="Wave" Margin="5" MouseLeftButtonDown="Seek"/>
+                                </Border>
+                            </DockPanel>
+                        </l:LayoutAnchorable>
+                        <l:LayoutAnchorable x:Name="SearchPane" Title="{loc:Localize Search}" ContentId="search" CanClose="False" CanHide="False"
+                                            CanFloat="True" CanDockAsTabbedDocument="True" FloatingWidth="520" FloatingHeight="120">
+                            <DockPanel Margin="8,4">
+                                <TextBlock DockPanel.Dock="Right" x:Name="CountLabel" Margin="16,0,4,0" VerticalAlignment="Center" Text="{loc:Localize Empty}"/>
+                                <ui:TextBox x:Name="Search" PlaceholderText="{loc:Localize Search}" TextChanged="SearchChanged"
+                                            VerticalAlignment="Center" AutomationProperties.Name="{loc:Localize Search}"/>
+                            </DockPanel>
+                        </l:LayoutAnchorable>
+                    </l:LayoutAnchorablePane>
+                    <l:LayoutAnchorablePane DockHeight="3.2*" DockMinHeight="100">
+                        <l:LayoutAnchorable x:Name="ListPane" Title="{loc:Localize Playlist}" ContentId="playlist" CanClose="False" CanHide="False"
+                                            CanFloat="True" CanDockAsTabbedDocument="True" FloatingWidth="920" FloatingHeight="520">
+                            <DataGrid x:Name="Tracks" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                CanUserDeleteRows="False" CanUserReorderColumns="True" CanUserResizeColumns="True" CanUserSortColumns="True"
+                                SelectionMode="Single" SelectionUnit="FullRow" CanUserResizeRows="False" GridLinesVisibility="None"
+                                BorderThickness="0" EnableRowVirtualization="True" EnableColumnVirtualization="True"
+                                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                ClipboardCopyMode="None" AutomationProperties.Name="{loc:Localize Playlist}" RowHeight="36"
+                                Sorting="SortTracks" PreviewMouseLeftButtonUp="RowClick"/>
+                        </l:LayoutAnchorable>
+                    </l:LayoutAnchorablePane>
+                </l:LayoutPanel>
+            </l:LayoutRoot>
+        </ad:DockingManager>
+        <TextBlock Grid.Row="3" x:Name="Status" Text="{loc:Localize Ready}" TextTrimming="CharacterEllipsis" Margin="12,6"/>
+    </Grid>
+</ui:FluentWindow>

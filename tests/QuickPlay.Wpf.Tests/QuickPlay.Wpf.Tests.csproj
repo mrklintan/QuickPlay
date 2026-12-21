@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <StartupObject>Program</StartupObject>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>../../src/QuickPlay.Wpf/app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../installer/QuickPlay.Installer/Protocol.cs" Link="Protocol.cs"/>
+    <ProjectReference Include="../../src/QuickPlay.Wpf/QuickPlay.Wpf.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Playlist" xml:space="preserve"><value>Spellista</value></data>
+  <data name="Open" xml:space="preserve"><value>Öppna</value></data>
+  <data name="Folder" xml:space="preserve"><value>Öppna mapp</value></data>
+  <data name="M3u" xml:space="preserve"><value>Öppna M3U</value></data>
+  <data name="Windows" xml:space="preserve"><value>Fönster</value></data>
+  <data name="FloatSearch" xml:space="preserve"><value>Frigör sök</value></data>
+  <data name="FloatList" xml:space="preserve"><value>Frigör spellista</value></data>
+  <data name="FloatPlayer" xml:space="preserve"><value>Frigör spelare</value></data>
+  <data name="DockSearch" xml:space="preserve"><value>Docka sök</value></data>
+  <data name="DockList" xml:space="preserve"><value>Docka spellista</value></data>
+  <data name="DockPlayer" xml:space="preserve"><value>Docka spelare</value></data>
+  <data name="Reset" xml:space="preserve"><value>Återställ layout</value></data>
+  <data name="ResetHint" xml:space="preserve"><value>Docka Sök, Spellista och Spelare i huvudfönstret</value></data>
+  <data name="Preview" xml:space="preserve"><value>Provlyssna</value></data>
+  <data name="PreviousTrack" xml:space="preserve"><value>Föregående</value></data>
+  <data name="PlayPause" xml:space="preserve"><value>Spela / pausa</value></data>
+  <data name="NextTrack" xml:space="preserve"><value>Nästa</value></data>
+  <data name="View" xml:space="preserve"><value>Visa</value></data>
+  <data name="ShowFilters" xml:space="preserve"><value>Visa filter</value></data>
+  <data name="HideFilters" xml:space="preserve"><value>Dölj filter</value></data>
+  <data name="ClearFilters" xml:space="preserve"><value>Rensa filter</value></data>
+  <data name="Columns" xml:space="preserve"><value>Kolumner</value></data>
+  <data name="Settings" xml:space="preserve"><value>Inställningar</value></data>
+  <data name="HidePlayed" xml:space="preserve"><value>Dölj spelade</value></data>
+  <data name="Playback" xml:space="preserve"><value>Uppspelning</value></data>
+  <data name="Continue" xml:space="preserve"><value>Spela nästa låt automatiskt</value></data>
+  <data name="Dj" xml:space="preserve"><value>DJ-läge</value></data>
+  <data name="Seek" xml:space="preserve"><value>Spola</value></data>
+  <data name="SeekBackwardShort" xml:space="preserve"><value>Kort bakåt</value></data>
+  <data name="SeekForwardShort" xml:space="preserve"><value>Kort framåt</value></data>
+  <data name="SeekBackwardLong" xml:space="preserve"><value>Långt bakåt</value></data>
+  <data name="SeekForwardLong" xml:space="preserve"><value>Långt framåt</value></data>
+  <data name="Folders" xml:space="preserve"><value>Mappar</value></data>
+  <data name="PreviousFolder" xml:space="preserve"><value>Föregående mapp</value></data>
+  <data name="NextFolder" xml:space="preserve"><value>Nästa mapp</value></data>
+  <data name="Current" xml:space="preserve"><value>Aktuell låt</value></data>
+  <data name="CopyCurrentTrack" xml:space="preserve"><value>Kopiera fil</value></data>
+  <data name="Explorer" xml:space="preserve"><value>Visa i Utforskaren</value></data>
+  <data name="DeleteCurrentTrack" xml:space="preserve"><value>Flytta fil till papperskorgen</value></data>
+  <data name="Queue" xml:space="preserve"><value>Kö</value></data>
+  <data name="Clear" xml:space="preserve"><value>Rensa kön</value></data>
+  <data name="Float" xml:space="preserve"><value>Frigör</value></data>
+  <data name="Dock" xml:space="preserve"><value>Docka</value></data>
+  <data name="Document" xml:space="preserve"><value>Docka som dokumentflik</value></data>
+  <data name="AutoHide" xml:space="preserve"><value>Dölj automatiskt</value></data>
+  <data name="Player" xml:space="preserve"><value>Spelare</value></data>
+  <data name="Toggle" xml:space="preserve"><value>Spela eller pausa</value></data>
+  <data name="Search" xml:space="preserve"><value>Sök</value></data>
+  <data name="Empty" xml:space="preserve"><value>0 låtar</value></data>
+  <data name="Ready" xml:space="preserve"><value>Klar</value></data>
+  <data name="Theme" xml:space="preserve"><value>Tema</value></data>
+  <data name="Light" xml:space="preserve"><value>Ljust</value></data>
+  <data name="Dark" xml:space="preserve"><value>Mörkt</value></data>
+  <data name="System" xml:space="preserve"><value>Följ Windows</value></data>
+  <data name="Accent" xml:space="preserve"><value>Accentfärg</value></data>
+  <data name="Save" xml:space="preserve"><value>Spara</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Avbryt</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Utseende</value></data>
+  <data name="Categories" xml:space="preserve"><value>Kategorier</value></data>
+  <data name="Start" xml:space="preserve"><value>Startpunkt för provlyssning (sekunder)</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Markera som spelad efter (sekunder)</value></data>
+  <data name="RemovePlayed" xml:space="preserve"><value>Ta bort spelade låtar ur kön</value></data>
+  <data name="SaveError" xml:space="preserve"><value>Kunde inte spara inställningar</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filtrera</value></data>
+  <data name="ResetColumns" xml:space="preserve"><value>Återställ kolumner</value></data>
+  <data name="Count" xml:space="preserve"><value>{0} av {1} låtar</value></data>
+  <data name="LayoutError" xml:space="preserve"><value>Den sparade fönsterlayouten kunde inte läsas. Standardlayouten används.</value></data>
+  <data name="OpenError" xml:space="preserve"><value>Kan inte öppna</value></data>
+  <data name="Reading" xml:space="preserve"><value>Läser</value></data>
+  <data name="NoAudio" xml:space="preserve"><value>Inga ljudfiler hittades i</value></data>
+  <data name="EndQueue" xml:space="preserve"><value>Inga fler ospelade låtar</value></data>
+  <data name="Playlists" xml:space="preserve"><value>Spellistor</value></data>
+  <data name="WindowsAccent" xml:space="preserve"><value>Windows accentfärg</value></data>
+  <data name="Blue" xml:space="preserve"><value>Blå</value></data>
+  <data name="Green" xml:space="preserve"><value>Grön</value></data>
+  <data name="Purple" xml:space="preserve"><value>Lila</value></data>
+  <data name="Red" xml:space="preserve"><value>Röd</value></data>
+  <data name="Orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Teal" xml:space="preserve"><value>Turkos</value></data>
+  <data name="Wave" xml:space="preserve"><value>Vågform</value></data>
+  <data name="SeekHint" xml:space="preserve"><value>Klicka för att spola</value></data>
+  <data name="Playing" xml:space="preserve"><value>Spelas</value></data>
+  <data name="Paused" xml:space="preserve"><value>Pausad</value></data>
+  <data name="Unplayed" xml:space="preserve"><value>Markera som ospelad</value></data>
+  <data name="Played" xml:space="preserve"><value>Markera som spelad</value></data>
+  <data name="AllUnplayed" xml:space="preserve"><value>Markera alla som ospelade</value></data>
+  <data name="Remove" xml:space="preserve"><value>Ta bort ur kön</value></data>
+  <data name="Missing" xml:space="preserve"><value>Filen saknas</value></data>
+  <data name="Copied" xml:space="preserve"><value>Kopierad</value></data>
+  <data name="ClearPrompt" xml:space="preserve"><value>Rensa kön? Filerna ligger kvar på disken.</value></data>
+  <data name="Language" xml:space="preserve"><value>Språk</value></data>
+  <data name="RestartLanguage" xml:space="preserve"><value>Ändras vid omstart</value></data>
+  <data name="FixedColumn" xml:space="preserve"><value>Kolumnen visas alltid</value></data>
+  <data name="Keyboard" xml:space="preserve"><value>Genvägar</value></data>
+  <data name="DjStart" xml:space="preserve"><value>DJ-läge – startpunkt (sekunder)</value></data>
+  <data name="Advance" xml:space="preserve"><value>Byt före låtens slut (sekunder)</value></data>
+  <data name="Short" xml:space="preserve"><value>Kort spolning (sekunder)</value></data>
+  <data name="Long" xml:space="preserve"><value>Lång spolning (sekunder)</value></data>
+  <data name="KeyHint" xml:space="preserve"><value>Välj ett fält och tryck på önskad tangentkombination. Backsteg tar bort genvägen.</value></data>
+  <data name="None" xml:space="preserve"><value>Ingen</value></data>
+  <data name="Reserved" xml:space="preserve"><value>Genvägen är reserverad.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>Flytta genvägen från {0}?</value></data>
+  <data name="ResetKeys" xml:space="preserve"><value>Återställ genvägar</value></data>
+  <data name="Startup" xml:space="preserve"><value>QuickPlay – startfel</value></data>
+  <data name="Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Title" xml:space="preserve"><value>Titel</value></data>
+  <data name="Album" xml:space="preserve"><value>Album</value></data>
+  <data name="TrackNumber" xml:space="preserve"><value>Spårnummer</value></data>
+  <data name="Year" xml:space="preserve"><value>År</value></data>
+  <data name="Genre" xml:space="preserve"><value>Genre</value></data>
+  <data name="Comment" xml:space="preserve"><value>Kommentar</value></data>
+  <data name="Bpm" xml:space="preserve"><value>BPM</value></data>
+  <data name="Key" xml:space="preserve"><value>Key</value></data>
+  <data name="Energy" xml:space="preserve"><value>Energi</value></data>
+  <data name="Grouping" xml:space="preserve"><value>Gruppering</value></data>
+  <data name="Duration" xml:space="preserve"><value>Längd</value></data>
+  <data name="FileName" xml:space="preserve"><value>Filnamn</value></data>
+  <data name="Path" xml:space="preserve"><value>Sökväg</value></data>
+  <data name="Disc" xml:space="preserve"><value>Disknummer</value></data>
+  <data name="Type" xml:space="preserve"><value>Filtyp</value></data>
+  <data name="About" xml:space="preserve"><value>Om</value></data>
+  <data name="Updates" xml:space="preserve"><value>Sök efter uppdateringar</value></data>
+  <data name="Exit" xml:space="preserve"><value>Avsluta</value></data>
+  <data name="MissingMsi" xml:space="preserve"><value>Installationspaket saknas.</value></data>
+  <data name="Latest" xml:space="preserve"><value>Du har den senaste versionen.</value></data>
+  <data name="Install" xml:space="preserve"><value>Hämta uppdateringen och starta installationen?</value></data>
+  <data name="Download" xml:space="preserve"><value>Hämtar uppdateringen…</value></data>
+  <data name="FilterButton" xml:space="preserve"><value>Visa filterknappar</value></data>
+  <data name="BassQuestion" xml:space="preserve"><value>Quickplay behöver bass.dll för att spela musik. Vill du hämta BASS x64 från www.un4seen.com och installera den i {0}?</value></data>
+  <data name="BassProgress" xml:space="preserve"><value>Hämtar och kontrollerar BASS x64…</value></data>
+  <data name="BassFailed" xml:space="preserve"><value>Kunde inte installera BASS. Lägg x64-versionen av bass.dll bredvid QuickPlay.WinUI.exe och starta om.</value></data>
+</root>

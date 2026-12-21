@@ -1,7 +1,11 @@
 namespace QuickPlay.Core;
 
+public sealed record WindowGeometry(int Width, int Height, bool Maximized);
+
 public sealed class ApplicationSettings
 {
+    public System.Text.Json.JsonElement? WpfProfile { get; set; }
+    public WindowGeometry? Window { get; set; }
     public string? DockLayout { get; set; }
     public string? RibbonLayout { get; set; }
     public bool? QuickAccessToolbarVisible { get; set; }

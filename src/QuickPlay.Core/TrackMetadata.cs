@@ -18,6 +18,7 @@ public sealed record TrackMetadata(
     string FullPath)
 {
     public string FileType { get; init; } = string.Empty;
+    public bool TitleFromFileName { get; init; }
 
     public static TrackMetadata FromFileName(string filePath) => new(
         Artist: string.Empty,
@@ -34,5 +35,5 @@ public sealed record TrackMetadata(
         Grouping: string.Empty,
         Duration: TimeSpan.Zero,
         FileName: Path.GetFileName(filePath),
-        FullPath: filePath);
+        FullPath: filePath) { TitleFromFileName = true };
 }

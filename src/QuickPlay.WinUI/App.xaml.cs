@@ -7,11 +7,25 @@ public partial class App : Application
 {
     private const string BassDownloadUrl = "https://www.un4seen.com/bass.html";
     private Window? _window;
+    private Mutex? _instance;
 
     public App() => InitializeComponent();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        _instance = new Mutex(false, @"Local\" + FolderActivation.Name, out var primary);
+        if (!primary)
+        {
+            var arguments = Environment.GetCommandLineArgs();
+            try { FolderActivation.Forward(arguments.Length == 2 ? arguments[1] : ""); }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MessageBox(nint.Zero, "The running QuickPlay could not receive the folder. " + ex.Message, "QuickPlay", 0x10);
+            }
+            _instance.Dispose();
+            Exit();
+            return;
+        }
         var bassPath = Path.Combine(AppContext.BaseDirectory, "bass.dll");
         if (!File.Exists(bassPath))
         {

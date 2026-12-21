@@ -93,6 +93,7 @@ public sealed partial class MainWindow : Window
             settingsPath);
         _settingsStore = new JsonSettingsStore(settingsPath);
         _settings = _settingsStore.Load();
+        WindowPlacement.Restore(this, _settings.Window);
         var playlistStore = new JsonPlaylistStore(playlistPath, settingsPath);
         _startupPlaylist = playlistStore.Load();
         _playlistSaveCoordinator = new PlaylistSaveCoordinator(playlistStore, _startupPlaylist);
@@ -138,7 +139,25 @@ public sealed partial class MainWindow : Window
         ApplyPlaylistLayout(reorderQueue: false);
         _positionTimer.Start();
         RootGrid.Focus(FocusState.Programmatic);
-        await RestoreSavedPlaylistAsync();
+        var launchArgs = Environment.GetCommandLineArgs();
+        if (launchArgs.Length == 2 && TrackCatalog.SourceExists(launchArgs[1]))
+            await OpenFolderAsync(System.IO.Path.GetFullPath(launchArgs[1]));
+        else
+            await RestoreSavedPlaylistAsync();
+
+        _ = FolderActivation.ListenAsync(ActivateFolderAsync, _activationStop.Token);
+    }
+
+    private readonly CancellationTokenSource _activationStop = new();
+
+    private async Task ActivateFolderAsync(string folder)
+    {
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter &&
+            presenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized)
+            presenter.Restore();
+        Activate();
+        if (System.IO.Path.IsPathFullyQualified(folder) && TrackCatalog.SourceExists(folder))
+            await OpenFolderAsync(folder);
     }
 
     private async Task RestoreSavedPlaylistAsync()
@@ -153,7 +172,7 @@ public sealed partial class MainWindow : Window
             .Select(track => track.Path)
             .ToArray();
         var savedCount = savedFiles.Length;
-        if (!Directory.Exists(folderPath))
+        if (!TrackCatalog.SourceExists(folderPath))
         {
             var missingRootFailures = savedFiles
                 .Select(path => new PlaylistRestoreFailure(path, "The restore root folder does not exist."))
@@ -266,6 +285,21 @@ public sealed partial class MainWindow : Window
         await ChooseFolderAsync();
     }
 
+    private async Task ChoosePlaylistAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            picker.FileTypeFilter.Add(".m3u");
+            picker.FileTypeFilter.Add(".m3u8");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+            var file = await picker.PickSingleFileAsync();
+            if (file is not null) await OpenFolderAsync(file.Path);
+        }
+        catch (Exception ex) { ShowNotice($"Could not open playlist: {ex.Message}"); }
+        finally { FocusPlaybackSurface(); }
+    }
+
     private async Task ChooseFolderAsync()
     {
         try
@@ -287,7 +321,7 @@ public sealed partial class MainWindow : Window
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         e.AcceptedOperation = DataPackageOperation.Copy;
-        e.DragUIOverride.Caption = "Open this music folder";
+        e.DragUIOverride.Caption = "Open a music folder or M3U playlist";
         e.DragUIOverride.IsCaptionVisible = true;
     }
 
@@ -297,10 +331,10 @@ public sealed partial class MainWindow : Window
         {
             if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
             var items = await e.DataView.GetStorageItemsAsync();
-            var folder = items.OfType<StorageFolder>().FirstOrDefault();
+            var folder = items.FirstOrDefault(item => item is StorageFolder || TrackCatalog.IsPlaylist(item.Path));
             if (folder is null)
             {
-                ShowNotice("Drop a folder, not individual files.");
+                ShowNotice("Drop a music folder or M3U playlist.");
                 return;
             }
             await OpenFolderAsync(folder.Path);
@@ -443,6 +477,7 @@ public sealed partial class MainWindow : Window
         switch (args.ItemId)
         {
             case "ChooseFolder": OnChooseFolder(sender, new RoutedEventArgs()); break;
+            case "OpenPlaylist": _ = ChoosePlaylistAsync(); break;
             case "Exit": OnExit(sender, new RoutedEventArgs()); break;
             case "ContinuePlayMenuClick": OnContinuePlayMenuClick(sender, new RoutedEventArgs()); break;
             case "DjModeMenuClick": OnDjModeMenuClick(sender, new RoutedEventArgs()); break;
@@ -926,7 +961,7 @@ public sealed partial class MainWindow : Window
                 item.ConfigureColumns(_settings.PlaylistLayout.Columns, _settings.PlaylistLayout.ColumnWidths);
                 _itemsByTrack.Add(item.Track, item);
             }
-            var orderedTracks = savedPlaylist is null
+            var orderedTracks = savedPlaylist is null && !File.Exists(_currentFolderPath)
                 ? SortItems(items).Select(item => item.Track).ToArray()
                 : items.Select(item => item.Track).ToArray();
             var completedTracks = savedCompletedFiles is null
@@ -2002,6 +2037,7 @@ public sealed partial class MainWindow : Window
 
     private void SaveWorkspace()
     {
+        _settings.Window = WindowPlacement.Capture(this) ?? _settings.Window;
         _settings.RibbonLayout = Ribbon.SaveStateToJson();
         _settings.QuickAccessToolbarVisible = Ribbon.IsQuickAccessVisible;
         _settings.CompactRibbon = Ribbon.DisplayMode == RibbonSpace.RibbonDisplayMode.Simplified;
@@ -2017,6 +2053,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        _activationStop.Cancel();
         _positionTimer.Stop();
         _metadataCancellation?.Cancel();
         _metadataCancellation?.Dispose();

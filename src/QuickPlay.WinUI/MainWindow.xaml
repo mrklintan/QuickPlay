@@ -92,6 +92,7 @@
             <r:RibbonTab Id="File" Header="File" KeyTip="F">
                 <r:RibbonGroup Id="folders" Header="Folders">
                     <r:RibbonButton Id="ChooseFolder" Icon="&#xE8B7;" Label="Open Folder..." />
+                    <r:RibbonButton Id="OpenPlaylist" Icon="&#xE8FD;" Label="Open M3U Playlist..." />
                     <r:RibbonButton Id="Exit" Icon="&#xE8BB;" Label="Exit..." />
                 </r:RibbonGroup>
                 <r:RibbonGroup Id="preferences" Header="Settings">

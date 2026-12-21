@@ -6,6 +6,10 @@ internal static class TrackCatalogTests
 {
     public static void Run()
     {
+        for (uint variant = 0; variant < 16; variant++)
+            TestAssert.Equal(true, LocalPathEntry.IsCloudTag(0x9000001Au | (variant << 12)));
+        foreach (var tag in new uint[] { 0xA000000C, 0xA0000003, 0x9000001B, 0 })
+            TestAssert.Equal(false, LocalPathEntry.IsCloudTag(tag));
         var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"QuickPlay-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
         try
@@ -25,6 +29,17 @@ internal static class TrackCatalogTests
             TestAssert.Equal("Track02.wav", tracks[1].DisplayName);
             TestAssert.Equal("Track01.flac", tracks[2].DisplayName);
             TestAssert.Equal("recording.aif", tracks[3].DisplayName);
+
+            foreach (var extension in new[] { ".m3u", ".M3U8" })
+            {
+                var playlist = Path.Combine(folder, "mix" + extension);
+                File.WriteAllLines(playlist, ["#EXTM3U", "#EXTINF:30,Example", "", "CD2/Track01.flac",
+                    Path.Combine(folder, "recording.aif"), "./recording.aif", "missing.wav", "notes.txt"]);
+                var listed = new TrackCatalog().LoadFolder(playlist);
+                TestAssert.Equal(2, listed.Count);
+                TestAssert.Equal("Track01.flac", listed[0].DisplayName);
+                TestAssert.Equal("recording.aif", listed[1].DisplayName);
+            }
         }
         finally
         {

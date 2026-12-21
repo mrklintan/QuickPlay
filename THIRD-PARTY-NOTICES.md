@@ -12,6 +12,6 @@ BASS is available free for non-commercial use under its own terms. Commercial us
 
 QuickPlay references TagLibSharp 2.3.0 through NuGet. TagLibSharp is licensed under LGPL-2.1-only. Its source and licence information are available from the TagLibSharp project and NuGet package.
 
-## Microsoft Windows App SDK
+## WPF desktop components
 
-QuickPlay references the Microsoft Windows App SDK through NuGet. It remains subject to Microsoft's applicable licence terms.
+The WPF application includes code adapted from MyLibrary. See `MyLibrary.txt` for its notice. The notices for AvalonDock, Fluent.Ribbon and WPF UI are included under `Notices/Packages`. The legacy WinUI source project references the Microsoft Windows App SDK separately.
